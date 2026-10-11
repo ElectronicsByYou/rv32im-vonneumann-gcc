@@ -1,0 +1,23 @@
+coverage_html/
+funcov.json
+.venv/
+__pycache__/
+sim_build/
+results.xml
+*.vcd
+*.fst
+coverage.dat
+coverage.info
+coverage_html/
+funcov.json
+
+# Fichiers generes par Vivado
+*.cache/
+*.runs/
+*.hw/
+*.sim/
+*.gen/
+*.ip_user_files/
+.Xil/
+*.jou
+vivado*.log
