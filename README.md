@@ -1,5 +1,7 @@
 # RV32IM RISC-V CPU — Von Neumann Architecture (Logisim Evolution)
 
+![Verification](https://github.com/ElectronicsByYou/rv32im-vonneumann-gcc/actions/workflows/verification.yml/badge.svg)
+
 A multicycle RV32IM RISC-V CPU built from scratch in Logisim Evolution, using a **unified Von Neumann memory** (as opposed to an earlier Harvard-architecture attempt), designed from the ground up to run real **GCC-compiled C programs**.
 
 Every instruction in this CPU was implemented and validated **one at a time**, state by state, against the official RISC-V specification — not copied from a reference design. This README traces the full build log: the datapath, the control unit, every test performed, every bug found and fixed, and the current status toward full GCC compatibility.
