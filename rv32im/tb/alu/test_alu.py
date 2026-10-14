@@ -20,6 +20,16 @@ async def apply(dut, name, a, b):
     return result, int(dut.zero.value)
 
 
+async def hold_for_waveform(dut):
+    """Avant d'echouer : garde le dernier vecteur 1 ns de plus, puis remet les
+    entrees a 0, pour que ce vecteur ait une largeur visible dans le chronogramme."""
+    await Timer(1, "ns")
+    dut.a.value = 0
+    dut.b.value = 0
+    dut.alu_op.value = 0
+    await Timer(1, "ns")
+
+
 async def run_vectors(dut, name, vectors):
     """Verifie une liste de (a, b) pour une operation, compte les erreurs."""
     errors = 0
@@ -32,6 +42,8 @@ async def run_vectors(dut, name, vectors):
                 dut._log.error(
                     f"{name} a={a:08x} b={b:08x} : result={got:08x} zero={zero}, "
                     f"attendu result={exp:08x} zero={int(exp == 0)}")
+    if errors:
+        await hold_for_waveform(dut)
     assert errors == 0, f"{name} : {errors} erreur(s) sur {len(vectors)} vecteurs"
 
 
@@ -70,6 +82,8 @@ async def test_directed(dut):
     ]
     for name, a, b, exp in cases:
         got, zero = await apply(dut, name, a, b)
+        if got != exp or zero != int(exp == 0):
+            await hold_for_waveform(dut)
         assert got == exp, f"{name} a={a:08x} b={b:08x} : {got:08x} au lieu de {exp:08x}"
         assert zero == int(exp == 0), f"{name} a={a:08x} b={b:08x} : flag zero faux"
 
