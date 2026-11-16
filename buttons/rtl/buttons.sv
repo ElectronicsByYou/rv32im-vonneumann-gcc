@@ -20,5 +20,5 @@ module buttons #(
     debounce #(.N(N), .DEBOUNCE_CYCLES(DEBOUNCE_CYCLES))
         u_db (.clk(clk), .din(btn_sync), .dout(button_value));
 
-    edge_detect u_edge (.clk(clk), .level(|button_value), .pulse(irq_ext));
+    edge_detect u_edge (.clk(clk), .level(|button_value), .pulse(irq_ext)); // |button_value  ≡  button_value[3] | button_value[2] | button_value[1] | button_value[0]
 endmodule

@@ -13,7 +13,7 @@ module vga_timing (
     input  logic       rst_n,
     output logic [9:0] x,          // 0..799 (visible: 0..639)
     output logic [9:0] y,          // 0..524 (visible: 0..479)
-    output logic       active,     // 1 inside the visible area
+    output logic       active,     // 1 inside the visible +area
     output logic       hsync_n,
     output logic       vsync_n,
     output logic       frame_tick  // 1-clk pulse at the start of each frame

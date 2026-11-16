@@ -1,5 +1,5 @@
 // ============================================================================
-// tb_vga_buttons.sv - buttons -> piece movement, checked against hand-derived values
+// tb_vga_buttons_test_top.sv - buttons -> piece movement, checked against hand-derived values
 //
 // Piece starts as a horizontal 4-wide bar: pc = 4, top row fr = 19, rot = 0.
 // Limits: horizontal -> pc 0..6, fr 0..19 ; vertical (4 tall) -> pc 0..9, fr 3..19.
@@ -9,7 +9,7 @@
 // Button changes happen at arbitrary times relative to the clock (asynchronous).
 // ============================================================================
 `timescale 1ns/1ps
-module tb_vga_buttons;
+module tb_vga_buttons_test_top;
     logic clk = 0, btnC = 1, btnU = 0, btnD = 0, btnL = 0, btnR = 0;
     logic [3:0] vgaRed, vgaGreen, vgaBlue, led;
     logic Hsync, Vsync;
