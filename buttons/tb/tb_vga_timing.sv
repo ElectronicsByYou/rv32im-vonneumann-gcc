@@ -25,13 +25,16 @@ module tb_vga_timing;
 
     task automatic check(string name, integer got, integer exp);
         tests++;
-        if (got !== exp) begin errors++; $display("  [FAIL] %-44s got %0d, expected %0d", name, got, exp); end
+        if (got !== exp) begin errors++; $display("  [FAIL] %-48s got %0d, expected %0d", name, got, exp); end
+        else                  $display("  [ OK ] %-48s = %0d", name, got);
     endtask
 
     // ---- permanent properties, every clock ----
     
-    integer prop_fail = 0;              // number of clock cycles where a property was violated
+    integer prop_fail   = 0;            // number of clock cycles where a property was violated
+    integer prop_cycles = 0;            // number of clock cycles on which the properties were evaluated
     always @(posedge clk) if (rst_n) begin
+        prop_cycles++;
         if (active !== ((x < 640) && (y < 480))) prop_fail++;
         if (x > 799 || y > 524)                  prop_fail++;
     end
@@ -95,6 +98,7 @@ module tb_vga_timing;
 
         repeat (2 * 1_680_000 + 200) @(posedge clk);     // two frames (+ margin)
         #1;
+        $display("  [info] Hsync periods measured: %0d", h_periods);
         check("Hsync period always 3200 clocks (bad count)", h_period_bad, 0);
         check("Hsync low always 384 clocks (bad count)", h_low_bad, 0);
         check("number of Hsync periods measured >= 1049", h_periods >= 1049, 1);
@@ -103,6 +107,7 @@ module tb_vga_timing;
         check("visible clocks in one frame (tick to tick)", snap2 - snap1, 1_228_800);
         check("frame_tick count over 2 frames", ticks, 2);
         check("frame_tick 1 clock wide (bad count)", tick_wide_bad, 0);
+        $display("  [info] properties evaluated on %0d clock cycles", prop_cycles);
         check("permanent properties (violations)", prop_fail, 0);
 
         $display("TB_VGA_TIMING: %0d checks, %0d errors -> %s", tests, errors, errors == 0 ? "PASS" : "FAIL");

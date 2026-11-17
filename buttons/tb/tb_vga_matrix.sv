@@ -19,9 +19,26 @@ module tb_vga_matrix;
     vga_matrix dut (.*);
     always #5 clk = ~clk;
 
+    localparam logic [11:0] GREEN = 12'h0F0, GREY = 12'h222, BLACK = 12'h000, WHITE = 12'hFFF;
+
+    // colour code -> readable name for the log
+    function automatic string colour_name(logic [11:0] c);
+        case (c)
+            GREEN:   return "green";
+            GREY:    return "grey";
+            BLACK:   return "black";
+            WHITE:   return "white";
+            default: return "other";
+        endcase
+    endfunction
+
     task automatic check(string name, logic [11:0] got, logic [11:0] exp);
         tests++;
-        if (got !== exp) begin errors++; $display("  [FAIL] %-44s got %03h, expected %03h", name, got, exp); end
+        if (got !== exp) begin
+            errors++;
+            $display("  [FAIL] %s: got %03h (%s), expected %03h (%s)", name, got, colour_name(got), exp, colour_name(exp));
+        end else
+            $display("  [ OK ] %s: %03h (%s)", name, got, colour_name(got));
     endtask
 
     task automatic px(input integer ax, input integer ay, input logic act, input string name, input logic [11:0] exp);
@@ -29,8 +46,6 @@ module tb_vga_matrix;
         repeat (3) @(posedge clk);                 // 2 pipeline stages + 1
         #1 check($sformatf("%s (%0d,%0d)", name, ax, ay), {r, g, b}, exp);
     endtask
-
-    localparam logic [11:0] GREEN = 12'h0F0, GREY = 12'h222, BLACK = 12'h000, WHITE = 12'hFFF;
 
     initial begin
         // hand-made grid: led_cols[32*c + r]

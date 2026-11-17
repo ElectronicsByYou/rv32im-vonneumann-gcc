@@ -20,7 +20,8 @@ module tb_vga_buttons_test_top;
 
     task automatic check(string name, integer got, integer exp);
         tests++;
-        if (got !== exp) begin errors++; $display("  [FAIL] %-46s got %0d, expected %0d", name, got, exp); end
+        if (got !== exp) begin errors++; $display("  [FAIL] %s: got %0d, expected %0d", name, got, exp); end
+        else                  $display("  [ OK ] %s = %0d", name, got);
     endtask
 
     // press one button for `hold` clocks (asynchronous timing), then release and wait
@@ -33,10 +34,15 @@ module tb_vga_buttons_test_top;
         repeat (30) @(posedge clk);
     endtask
 
+    // piece state: 3 checks (pc, fr, rot) reported on a single log line
     task automatic state(string name, integer pc, integer fr, integer rot);
-        check({name, ": pc"},  dut.pc,  pc);
-        check({name, ": fr"},  dut.fr,  fr);
-        check({name, ": rot"}, dut.rot, rot);
+        tests += 3;
+        if (dut.pc !== pc || dut.fr !== fr || dut.rot !== rot) begin
+            errors++;
+            $display("  [FAIL] %s: got pc=%0d fr=%0d rot=%0d, expected pc=%0d fr=%0d rot=%0d",
+                     name, dut.pc, dut.fr, dut.rot, pc, fr, rot);
+        end else
+            $display("  [ OK ] %s: pc=%0d fr=%0d rot=%0d", name, dut.pc, dut.fr, dut.rot);
     endtask
 
     integer i;
@@ -51,20 +57,26 @@ module tb_vga_buttons_test_top;
         check("start: cell (8,19) off", dut.led_cols[32*8 + 19], 0);
 
         // ---- right, with clamp at pc = 6 ----
+        $display("--- right, with clamp at pc = 6 ---");
         press(1, 40); state("R", 5, 19, 0);
         press(1, 40); state("R R", 6, 19, 0);
         press(1, 40); state("R R R (clamped)", 6, 19, 0);
         // ---- left x7 down to the clamp at 0 ----
+        $display("--- left x7 down to the clamp at 0 ---");
         for (i = 0; i < 7; i++) press(0, 40);
         state("L x7 (clamped)", 0, 19, 0);
         // ---- holding a button = ONE move ----
+        $display("--- holding a button = ONE move ---");
         press(1, 1000); state("R held 1000 clocks", 1, 19, 0);
         // ---- a glitch shorter than the debounce time is ignored ----
+        $display("--- a glitch shorter than the debounce time is ignored ---");
         press(1, 3);    state("R glitch of 3 clocks", 1, 19, 0);
         // ---- down ----
+        $display("--- down ---");
         press(3, 40); state("D", 1, 18, 0);
         press(3, 40); state("D D", 1, 17, 0);
         // ---- rotate to vertical: column pc, rows fr..fr-3 ----
+        $display("--- rotate to vertical: column pc, rows fr..fr-3 ---");
         press(2, 40); state("U (vertical)", 1, 17, 1);
         check("vertical: 4 lit cells", $countones(dut.led_cols), 4);
         check("vertical: cell (1,17)", dut.led_cols[32*1 + 17], 1);
@@ -73,15 +85,19 @@ module tb_vga_buttons_test_top;
         check("vertical: cell (1,13) off", dut.led_cols[32*1 + 13], 0);
         check("vertical: cell (2,17) off", dut.led_cols[32*2 + 17], 0);
         // ---- vertical bar can reach column 9 ----
+        $display("--- vertical bar can reach column 9 ---");
         for (i = 0; i < 9; i++) press(1, 40);
         state("R x9 vertical (clamped at 9)", 9, 17, 1);
         // ---- rotating back pushes the bar inside the grid: pc 9 -> 6 ----
+        $display("--- rotating back pushes the bar inside the grid: pc 9 -> 6 ---");
         press(2, 40); state("U (horizontal, pc clamped)", 6, 17, 0);
         // ---- vertical needs fr >= 3 ----
+        $display("--- vertical needs fr >= 3 ---");
         press(2, 40); state("U (vertical again)", 6, 17, 1);
         for (i = 0; i < 20; i++) press(3, 40);
         state("D x20 vertical (floor at fr=3)", 6, 3, 1);
         // ---- horizontal bar may go to row 0; rotating up from row 0 lifts it to 3 ----
+        $display("--- horizontal bar may go to row 0; rotating up from row 0 lifts it to 3 ---");
         press(2, 40); state("U (horizontal at fr=3)", 6, 3, 0);
         for (i = 0; i < 5; i++) press(3, 40);
         state("D x5 horizontal (floor at fr=0)", 6, 0, 0);
@@ -92,6 +108,7 @@ module tb_vga_buttons_test_top;
         press(2, 40); state("U (vertical lifts 2 -> 3)", 6, 3, 1);
 
         // ---- LEDs show the debounced buttons {D,U,R,L} ----
+        $display("--- LEDs show the debounced buttons {D,U,R,L} ---");
         #3 btnL = 1; repeat (30) @(posedge clk); #1; check("led with only L", led, 4'b0001); btnL = 0; repeat (30) @(posedge clk);
         #3 btnR = 1; repeat (30) @(posedge clk); #1; check("led with only R", led, 4'b0010); btnR = 0; repeat (30) @(posedge clk);
         #3 btnU = 1; repeat (30) @(posedge clk); #1; check("led with only U", led, 4'b0100); btnU = 0; repeat (30) @(posedge clk);

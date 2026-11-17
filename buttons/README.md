@@ -239,10 +239,12 @@ gap between cells, the unlit transposed cell (catches swapped row/column), and b
 | Frame: white at x = 198, 199, 440, 441; black at 197, 442, at the last grid pixel and far outside | 8 | PASS |
 | Blanking (`active` = 0): lit pixel, frame position and porch region are black | 3 | PASS |
 
-![VGA matrix waveform](docs/vga_matrix.png)
+![vga_matrix grid](docs/vga_matrix_grid.png)
 
-*`tb_vga_matrix`: for pixels `(x, y)` inside a lit cell the output `{r,g,b}` is non-black two clocks later
-(pipeline), and black in the gap or when `active = 0`.*
+*Frame drawn by `vga_matrix` for the grid of `tb_vga_matrix`: green = lit cell, grey = unlit cell.
+Lit: (0,0), (9,19), (3,10), (2,5). Cell (5,2), the transpose of (2,5), must stay unlit
+(it catches a swapped row/column).*
+
 
 ---
 
@@ -276,10 +278,9 @@ Button changes happen at arbitrary times relative to the clock.
 | Horizontal floor at row 0; rotating from rows 0, 2 lifts the bar to `fr` = 3 | 18 | PASS |
 | `led[3:0]` shows each debounced button alone, then all released | 5 | PASS |
 
-![Top test waveform](docs/vga_buttons_test_top.png)
 
-*`tb_vga_buttons_test_top`: a press on `btnL` goes through the debounce, then the piece column `pc` decreases by
-exactly one.*
+
+
 
 ### Board test (Basys 3)
 
