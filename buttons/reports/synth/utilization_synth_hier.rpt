@@ -1,0 +1,33 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+-----------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Thu Nov 19 14:28:04 2026
+| Host         : LAPTOP-0B32GCBV running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file C:/Users/Aurele/rv32im-vonneumann-gcc/buttons/reports/synth/utilization_synth_hier.rpt
+| Design       : vga_buttons_test_top
+| Device       : xc7a35tcpg236-1
+| Speed File   : -1
+| Design State : Synthesized
+-----------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++--------------------------+------------+------------+------------+---------+------+-----+--------+--------+------------+
+|         Instance         |   Module   | Total LUTs | Logic LUTs | LUTRAMs | SRLs | FFs | RAMB36 | RAMB18 | DSP Blocks |
++--------------------------+------------+------------+------------+---------+------+-----+--------+--------+------------+
+| vga_buttons_test_top     |      (top) |        699 |        699 |       0 |    0 | 155 |      0 |      0 |          0 |
+|   (vga_buttons_test_top) |      (top) |          6 |          6 |       0 |    0 |  24 |      0 |      0 |          0 |
+|   u_buttons              |    buttons |         64 |         64 |       0 |    0 |  92 |      0 |      0 |          0 |
+|     u_db                 |   debounce |         64 |         64 |       0 |    0 |  84 |      0 |      0 |          0 |
+|   u_matrix               | vga_matrix |        495 |        495 |       0 |    0 |  16 |      0 |      0 |          0 |
+|   u_timing               | vga_timing |        134 |        134 |       0 |    0 |  23 |      0 |      0 |          0 |
++--------------------------+------------+------------+------------+---------+------+-----+--------+--------+------------+
+
+

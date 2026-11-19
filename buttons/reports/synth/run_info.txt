@@ -1,0 +1,6 @@
+Tool   : Vivado 2025.2
+Date   : 2026-11-19 14:28
+Part   : xc7a35tcpg236-1
+Top    : vga_buttons_test_top
+Commit : c3134fa
+WARNING: uncommitted changes in the repository when this was generated

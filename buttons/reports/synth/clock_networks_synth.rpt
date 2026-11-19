@@ -1,0 +1,21 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Thu Nov 19 14:28:09 2026
+| Host         : LAPTOP-0B32GCBV running 64-bit major release  (build 9200)
+| Command      : report_clock_networks -file C:/Users/Aurele/rv32im-vonneumann-gcc/buttons/reports/synth/clock_networks_synth.rpt
+| Design       : vga_buttons_test_top
+| Device       : 7a35t-cpg236
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Synthesized
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Clock Networks Report
+
+
+Constrained Clocks
+-------------------
+
+Clock sys_clk_pin (100MHz)(endpoints: 155 clock, 0 nonclock)
+Port clk
+
