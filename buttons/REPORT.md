@@ -37,14 +37,16 @@ Timing is only estimated at this stage (no routing delay).
 ## A.2 Resource utilization (`reports/synth/utilization_synth.rpt`)
 | Metric | Expected | Synthesis | Comment |
 | --- | --- | --- | --- |
-| LUT | a few hundred | | |
-| FF | about 160 (hand estimate) | | |
-| Latches | 0 | | |
-| BRAM / DSP | 0 / 0 | | |
-| BUFG | 1 | | |
-| I/O | 24 (6 in, 18 out) | | |
+| LUT | a few hundred | 699 (3.36 % of 20,800) | Higher than "a few hundred" but far from any limit. 495 of them are in `vga_matrix` (320:1 selection of `led_cols` and cell divisions). 0 LUT as memory. |
+| FF | about 160 (hand estimate) | 155 (0.37 % of 41,600) | -5 vs estimate, explained in A.7 (-1 `edge_detect` unused, -8 merged colour registers, +4 replicated registers). |
+| Latches | 0 | 0 | No incomplete `always_comb`. |
+| BRAM / DSP | 0 / 0 | 0 / 0 | No memory or multiplier in this design. |
+| BUFG | 1 | 1 (3.13 %) | Single 100 MHz clock. |
+| I/O | 24 (6 in, 18 out) | 24 (6 IBUF, 18 OBUF; 22.64 % of 106) | Matches the XDC: `clk`, 5 buttons in; 12 colour bits, Hsync, Vsync, 4 LEDs out. |
 
 Hand estimate of the flip-flops: debounce 4 x 20-bit counters + 4 outputs (84), synchronizer (8), edge detector (1), `prev_value` (4), `vga_timing` (23), `vga_matrix` pipeline and outputs (24), piece state (16): about 160.
+
+Other primitives: 40 CARRY4 (counters, column/row computation), 113 MUXF7 and 38 MUXF8 (320:1 selection). FF types: 92 FDRE, 58 FDCE, 5 FDPE.
 
 ## A.3 Utilization by module (`reports/synth/utilization_synth_hier.rpt`)
 | Module | LUT | FF | Comment |
