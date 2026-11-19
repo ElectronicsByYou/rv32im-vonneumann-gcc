@@ -24,14 +24,15 @@ Timing is only estimated at this stage (no routing delay).
 ## A.1 Log check (`reports/synth/synth_runme.log`)
 | Item | Expected | Observed |
 | --- | --- | --- |
-| Errors | 0 | |
-| Critical warnings | 0 | |
-| Warnings | 0, or each one justified | |
-| Latches inferred | 0 | |
-| Parameters bound to the real values (`N`, `DEBOUNCE_CYCLES`) | 4, 1,000,000 | |
-| XDC file parsed | yes | |
-| Black boxes | none | |
-| Registers removed / merged | none unexpected | |
+| Errors | 0 | 0 |
+| Critical warnings | 0 | 0 |
+| Warnings | 0, or each one justified | 0 |
+| Latches inferred | 0 | 0 (`utilization_synth.rpt`: Register as Latch = 0) |
+| Parameters bound to the real values (`N`, `DEBOUNCE_CYCLES`) | 4, 1,000,000 | 4, 1,000,000 (0xF4240) |
+| XDC file parsed | yes | yes (`xdc/vga_buttons_test.xdc`) |
+| Black boxes | none | none |
+| Registers removed / merged | none unexpected | No removal message in the log; 155 FF vs ≈160 estimated (see A.7) |
+| Other messages | none | INFO 1-236: pin assignments (PACKAGE_PIN / IOSTANDARD) ignored in synthesis, applied at implementation |
 
 ## A.2 Resource utilization (`reports/synth/utilization_synth.rpt`)
 | Metric | Expected | Synthesis | Comment |
