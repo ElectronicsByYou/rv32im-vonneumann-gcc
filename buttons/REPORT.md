@@ -182,11 +182,15 @@ Clock domain crossings (`cdc_impl.rpt`): empty report. This is expected (one clo
 | `check_timing_impl.rpt` | 0 unconstrained internal endpoint, 0 loop; 5 inputs and 18 outputs without I/O delay |
 | Clocking | 1 BUFG, 163 clock loads, all in clock region X0Y0 |
 
-## B.5 Power (`reports/impl/power.rpt`)
-| Metric | Value |
+## B.5 Power (`reports/impl/power_impl.rpt`)
+| Item | Value |
 | --- | --- |
-| Total on-chip power | |
-| Junction temperature | |
+| Total on-chip power | 0.078 W |
+| Dynamic / static | 0.007 W / 0.072 W |
+| Junction temperature | 25.4 C |
+| Confidence level | Low |
+
+Confidence is low because no switching activity was provided (vectorless estimate, more than 75 % of inputs unspecified). Use as an order of magnitude only.
 
 ## B.6 Warnings and decisions (implementation)
 | Report | Warning | Decision | Reason |
