@@ -86,8 +86,14 @@ Source: section *RTL Component Statistics* of the log (`synth_runme.log`), primi
 ## A.6 Estimated timing (`reports/synth/timing_synth.rpt`)
 | Metric | Value | Comment |
 | --- | --- | --- |
-| WNS (estimate, no routing) | | optimistic: routing only adds delay |
-| TNS | | |
+| WNS (estimate, no routing) | +1.836 ns | Optimistic: wire delays are estimated ("unplaced" nets), the real routing usually adds delay. 100 MHz target (10 ns period). |
+| TNS | 0.000 ns (0 failing endpoints of 261) | No violating endpoint. |
+| WHS | +0.045 ns (0 failing endpoints of 261) | Hold at synthesis is not meaningful (no routing, no real skew); verdict in part B. |
+| WPWS | +4.500 ns (0 failing endpoints of 156) | Minimum pulse width on the 100 MHz clock: 5 ns half period, 0.5 ns required. |
+| Critical path | `u_timing/x_reg[5]` -> `u_matrix/s1_col_reg[0]` | Data path 8.013 ns (3.022 logic, 4.991 estimated routing), 9 logic levels (2 CARRY4, 3 LUT6, 2 LUT3, 1 LUT5, 1 LUT2): column computation (`x - 200`, `/ 24`) of `vga_matrix`. To watch after routing. |
+| Constraints | all met | "All user specified timing constraints are met." |
+
+Cell delays are exact; only the wire delays are estimated. This is an indication, not a verdict: the real result is given by the post-route timing in part B.
 
 ## A.7 Warnings and decisions (synthesis)
 | Source | Message | Decision | Reason |
