@@ -1,11 +1,11 @@
 # Synthesis and implementation report – vga_buttons_test_top
 
 ## 1. Context
-- Goal:
+- Goal: check that the button conditioning chain (synchronizer, debounce) and the 10 x 20 VGA grid (`vga_timing`, `vga_matrix`) synthesize and implement cleanly on the Basys 3, before the board test and before reusing these modules in the CPU design.
 - Board / part: Basys 3, xc7a35tcpg236-1
-- Top module: `vga_buttons_test_top` (generics: defaults, `DEBOUNCE_CYCLES = 1,000,000`)
-- Tool: Vivado <version> (see `reports/synth/run_info.txt` and `reports/impl/run_info.txt`)
-- Code version: synthesis commit `<hash>`, implementation commit `<hash>`
+- Top module: `vga_buttons_test_top` (generics: defaults, `DEBOUNCE_CYCLES = 1,000,000`, `FALL_FRAMES = 30`)
+- Tool: Vivado 2025.2 (see `reports/synth/run_info.txt` and `reports/impl/run_info.txt`)
+- Code version: synthesis commit `c3134fa`, implementation commit `fe31c2c` (`git diff c3134fa fe31c2c -- rtl xdc` is empty: the RTL and constraints are identical, the implementation was run on the same synthesized design)
 - Constraints: `xdc/vga_buttons_test.xdc`
 
 ## 2. Method
