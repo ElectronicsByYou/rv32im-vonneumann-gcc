@@ -57,10 +57,22 @@ Other primitives: 40 CARRY4 (counters, column/row computation), 113 MUXF7 and 38
 | `u_matrix` (`vga_matrix`) | 495 | 16 | 71 % of all LUT. 16 FF instead of 24: output colour registers merged (12 -> 4, see A.7). LUT come from the 320:1 selection (113 MUXF7 / 38 MUXF8 in total) and the `led_cols` construction. |
 
 Totals: 6 + 64 + 134 + 495 = **699 LUT**, 24 + 92 + 23 + 16 = **155 FF**, equal to the figures of A.2.
+
+
 ## A.4 Inferred structures
-Source: section *RTL Component Statistics* of the log, and the schematic.
--
--
+Source: section *RTL Component Statistics* of the log (`synth_runme.log`), primitives of `utilization_synth.rpt`, and the schematic.
+
+| Structure | Expected | Observed | Comment |
+| --- | --- | --- | --- |
+| Latches | none | none | `Register as Latch` = 0. |
+| Block RAM / ROM | none | none | No memory inferred, no RAMB. |
+| DSP (multiplier) | none | none | The divisions and modulos by the constant 24 (`/ CELL`, `% CELL`) are built from LUT and CARRY4, no DSP. |
+| FSM | none | none | No state machine extracted (no FSM message in the log). |
+| Counters / adders | `div`, `x`, `y`, `frame_cnt`, debounce counters, `pc`, `fr` | 14 adders: 3 x 10-bit, 5 x 6-bit, 3 x 5-bit, 2 x 4-bit, 1 x 2-bit | Implemented with 40 CARRY4. |
+| Registers | see A.2 | 155 FF: 92 FDRE, 58 FDCE, 5 FDPE | Sync reset in the buttons chain, async reset (`rst_n`) elsewhere. |
+| Wide multiplexers | 320:1 selection of `led_cols` | 19 x 2-input 320-bit muxes; 113 MUXF7, 38 MUXF8 | Construction of `led_cols` from the piece state and the 320:1 read in `vga_matrix`. |
+| Black boxes | none | none | |
+| Synchronizer | 2 FF chain per button, kept by `ASYNC_REG` | 8 FF `meta_reg` / `sync_reg` | Seen in the hold path `u_buttons/u_sync/meta_reg[0]` -> `sync_reg[0]`. |
 
 ## A.5 Constraints sanity (`reports/synth/check_timing_synth.rpt`, `clock_networks_synth.rpt`)
 - Clock defined and seen:
