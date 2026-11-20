@@ -159,17 +159,19 @@ By module (`utilization_impl_hier.rpt`):
 
 The sum of LUTs (686) is slightly above the total (684) because of cross-hierarchy LUT combining.
 
-## B.3 Analysis
-**Worst path**: from `<source>` to `<destination>`; N LUT levels; logic X ns, routing Y ns; fan-out Z.
+## B.3 Critical path, margin and clock domain crossings
+Worst setup path (`reports/impl/worst_paths_impl.rpt`):
+| Item | Value |
+| --- | --- |
+| Path | `pc_reg[0]` -> `u_matrix/g_reg[3]` |
+| Slack | +1.271 ns |
+| Data path delay | 8.522 ns (2.128 logic = 25 %, 6.394 routing = 75 %) |
+| Logic levels | 9 (1 LUT5, 5 LUT6, 2 MUXF7, 1 MUXF8) |
+| Clock skew | -0.104 ns |
 
-**Measured margin** (tightened clock):
-| Period | WNS | Comment |
-| --- | --- | --- |
-| 10 ns | | |
-| 8 ns | | |
-| 6 ns | | |
+This is the piece position (`pc`, `fr`, `rot`) -> `led_cols` -> 320:1 selection -> colour path. Other families: `y_reg[3]` -> `s1_row_reg[0]` (+1.912 ns) and `x_reg[4]` -> `s1_col_reg[2]` (+2.063 ns, the synthesis critical path, now with more margin). Routing dominates the delay; no action is needed at 100 MHz.
 
-**CDC**: expected asynchronous inputs: btnC, btnU, btnD, btnL, btnR. Result in `reports/impl/cdc.rpt`:
+Clock domain crossings (`cdc_impl.rpt`): empty report. This is expected (one clock) but does not prove the button inputs: `report_cdc` skips ports without input delay (INFO Timing 38-314). The button synchronization relies on the 2-FF synchronizer with `ASYNC_REG`: after placement, each `meta_reg[i]` and `sync_reg[i]` sit in the same slice (e.g. both bit 0 in `SLICE_X0Y24`), with a 0.065 ns net between them.
 
 ## B.4 DRC and methodology (`reports/impl/drc.rpt`, `methodology.rpt`)
 | Report | Result | Comment |
