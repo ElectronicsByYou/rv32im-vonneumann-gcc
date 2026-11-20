@@ -75,9 +75,13 @@ Source: section *RTL Component Statistics* of the log (`synth_runme.log`), primi
 | Synchronizer | 2 FF chain per button, kept by `ASYNC_REG` | 8 FF `meta_reg` / `sync_reg` | Seen in the hold path `u_buttons/u_sync/meta_reg[0]` -> `sync_reg[0]`. |
 
 ## A.5 Constraints sanity (`reports/synth/check_timing_synth.rpt`, `clock_networks_synth.rpt`)
-- Clock defined and seen:
+- Clock defined and seen: yes. One clock, `sys_clk_pin`, 100 MHz (period 10 ns) on port `clk`, with 155 clock endpoints (= the 155 FF). No generated clock, no register with several clocks, no register without clock, no constant clock.
 - Unconstrained endpoints / inputs:
-- Combinational loops: none expected
+  - Internal endpoints: 0 unconstrained.
+  - 5 input ports with no input delay (HIGH): `btnC`, `btnU`, `btnD`, `btnL`, `btnR`. Accepted: push buttons are asynchronous and go through the 2-FF synchronizer, so no input timing relationship exists.
+  - 18 output ports with no output delay (HIGH): `vgaRed[3:0]`, `vgaGreen[3:0]`, `vgaBlue[3:0]`, `Hsync`, `Vsync`, `led[3:0]`. Accepted: no setup/hold requirement is checked against an external device.
+  - The XDC contains no `set_input_delay`, `set_output_delay` or `set_false_path`; these 23 ports will appear as unconstrained I/O in the implementation reports (see part B). Adding `set_false_path` on the buttons and outputs would remove the warnings if wanted.
+- Combinational loops: none (0 loops, 0 latch loops).
 
 ## A.6 Estimated timing (`reports/synth/timing_synth.rpt`)
 | Metric | Value | Comment |
