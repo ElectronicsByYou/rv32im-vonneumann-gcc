@@ -124,15 +124,17 @@ Point to watch in implementation: the `x_reg` -> `s1_col_reg` path (9 logic leve
 
 Question answered: does the placed and routed design meet timing on the real device, and are the constraints and clock crossings correct?
 
-## B.1 Results (`reports/impl/timing_summary.rpt`)
-| Metric | Value | Requirement | Source |
+## B.1 Timing after routing (`reports/impl/timing_impl.rpt`)
+| Metric | Synthesis (estimate) | Post-route | Comment |
 | --- | --- | --- | --- |
-| WNS | | ≥ 0 | `reports/impl/timing_summary.rpt` |
-| TNS | | = 0 | same |
-| WHS | | ≥ 0 | same |
-| THS | | = 0 | same |
-| WPWS | | ≥ 0 | same |
-| Clocks | | a single one | `reports/impl/clock_networks.rpt` |
+| WNS | +1.836 ns | **+1.271 ns** | 0 failing endpoints of 269. The estimate was optimistic by 0.565 ns, as expected. |
+| TNS | 0.000 ns | 0.000 ns | |
+| WHS | +0.045 ns | **+0.131 ns** | 0 failing endpoints of 269. The router first reported WHS -0.130 ns, then fixed it (Post Hold Fix). |
+| THS | 0.000 ns | 0.000 ns | |
+| WPWS | +4.500 ns | +4.500 ns | 0 failing endpoints of 164. |
+
+"All user specified timing constraints are met." Indicative maximum frequency: 1 / (10 - 1.271 ns) ≈ 115 MHz (rough figure, 100 MHz target).
+WNS along the flow: +1.836 (synthesis estimate) -> +1.022 (after placement) -> +1.271 (after routing).
 
 ## B.2 Utilization after implementation (`reports/impl/utilization.rpt`)
 | Metric | Synthesis | Implementation | Comment |
