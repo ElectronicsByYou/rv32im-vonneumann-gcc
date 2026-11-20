@@ -200,6 +200,10 @@ Confidence is low because no switching activity was provided (vectorless estimat
 | Router | Intermediate WHS -0.130 ns | Resolved | Fixed by the router (Post Hold Fix); final WHS +0.131 ns. |
 | Utilization | LUT -15, FF +8 vs synthesis | Explained and verified | LUT combining; 8 `lopt_replica` cells re-created by `opt_design` (see B.2). |
 | Power | Confidence level Low | Accepted | No activity data; estimate only. |
+
+
+## B.7 Go / no-go for the board test
+**GO.** Timing is met after routing (WNS +1.271 ns, WHS +0.131 ns), DRC is clean, all nets are routed, resource usage is below 4 %. Remaining risk: the board test (part C) is not done yet.
 ---
 
 # Part C – Board test
