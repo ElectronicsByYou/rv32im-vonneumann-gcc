@@ -51,11 +51,12 @@ Other primitives: 40 CARRY4 (counters, column/row computation), 113 MUXF7 and 38
 ## A.3 Utilization by module (`reports/synth/utilization_synth_hier.rpt`)
 | Module | LUT | FF | Comment |
 | --- | --- | --- | --- |
-| `vga_buttons_test_top` (own logic) | | | |
-| `u_buttons` (synchronizer, debounce, edge detect) | | | |
-| `u_timing` (`vga_timing`) | | | |
-| `u_matrix` (`vga_matrix`) | | | |
+| `vga_buttons_test_top` (own logic) | 6 | 24 | Piece state (`pc`, `fr`, `rot`, `frame_cnt` = 16 FF) + `prev_value` (4) + 4 replicated registers (e.g. `fr_reg[4]_rep`). Only 6 LUT is misleading: Vivado optimizes across module boundaries, so most of the piece-movement and `led_cols` logic is counted in `u_matrix` and `u_timing`. |
+| `u_buttons` (synchronizer, debounce, edge detect) | 64 | 92 | 84 FF in `u_db` (4 x 20-bit counters + 4 outputs) + 8 FF synchronizer. 64 LUT = the 4 counters (increment and compare to 999,999). No FF for `edge_detect`: removed, `irq_ext` is unused (see A.7). |
+| `u_timing` (`vga_timing`) | 134 | 23 | FF = `div` 2 + `x` 10 + `y` 10 + `frame_tick` 1, exactly as estimated. LUT include the combinational parts of the column/row computation (the worst path starts at `u_timing/x_reg[5]`). |
+| `u_matrix` (`vga_matrix`) | 495 | 16 | 71 % of all LUT. 16 FF instead of 24: output colour registers merged (12 -> 4, see A.7). LUT come from the 320:1 selection (113 MUXF7 / 38 MUXF8 in total) and the `led_cols` construction. |
 
+Totals: 6 + 64 + 134 + 495 = **699 LUT**, 24 + 92 + 23 + 16 = **155 FF**, equal to the figures of A.2.
 ## A.4 Inferred structures
 Source: section *RTL Component Statistics* of the log, and the schematic.
 -
