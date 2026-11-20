@@ -1,0 +1,5 @@
+Tool   : Vivado 2025.2
+Date   : 2026-11-20 14:36
+Part   : xc7a35tcpg236-1
+Top    : vga_buttons_test_top
+Commit : fe31c2c
