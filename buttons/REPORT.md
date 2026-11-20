@@ -107,10 +107,16 @@ Cell delays are exact; only the wire delays are estimated. This is an indication
 | `run_info.txt` | Uncommitted changes when the reports were generated | Accepted | Changes were limited to the reports and the script themselves (RTL and XDC unchanged since commit `c3134fa`). |
 
 ## A.8 Go / no-go for implementation
-- [ ] 0 errors, 0 critical warnings, all warnings justified
-- [ ] 0 latches, resources plausible against the hand estimate
-- [ ] clock constrained
-- [ ] estimated WNS not negative
+- [x] 0 errors, 0 critical warnings, all warnings justified
+- [x] 0 latches, resources plausible against the hand estimate
+- [x] clock constrained
+- [x] estimated WNS not negative
+
+**Decision: GO.** Synthesis of commit `c3134fa` is clean (0 / 0 / 0). Resources are
+plausible (699 LUT, 155 FF, 0 BRAM, 0 DSP) and the FF gap against the estimate is
+explained (A.7). One 100 MHz clock is constrained and WNS is +1.836 ns (estimate).
+Point to watch in implementation: the `x_reg` -> `s1_col_reg` path (9 logic levels,
+62 % estimated routing).
 
 ---
 
