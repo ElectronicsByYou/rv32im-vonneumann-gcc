@@ -193,10 +193,13 @@ Clock domain crossings (`cdc_impl.rpt`): empty report. This is expected (one clo
 Confidence is low because no switching activity was provided (vectorless estimate, more than 75 % of inputs unspecified). Use as an order of magnitude only.
 
 ## B.6 Warnings and decisions (implementation)
-| Report | Warning | Decision | Reason |
+| Source | Message | Decision | Reason |
 | --- | --- | --- | --- |
-| Methodology | TIMING-18 (23 ports) | | |
-
+| Methodology | TIMING-18 x23: missing input delay on `btnC/U/D/L/R`, missing output delay on `vgaRed/Green/Blue`, `Hsync`, `Vsync`, `led` | Accepted | Asynchronous buttons (synchronizer) and outputs with no external timing requirement. Could be silenced with `set_false_path` / I/O delays if wanted. |
+| `report_cdc` | INFO Timing 38-314: ports with no input delay skipped | Accepted | Empty report is expected; see B.3 for the evidence on the synchronizer. |
+| Router | Intermediate WHS -0.130 ns | Resolved | Fixed by the router (Post Hold Fix); final WHS +0.131 ns. |
+| Utilization | LUT -15, FF +8 vs synthesis | Explained and verified | LUT combining; 8 `lopt_replica` cells re-created by `opt_design` (see B.2). |
+| Power | Confidence level Low | Accepted | No activity data; estimate only. |
 ---
 
 # Part C – Board test
