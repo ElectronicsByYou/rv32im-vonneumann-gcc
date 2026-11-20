@@ -136,14 +136,28 @@ Question answered: does the placed and routed design meet timing on the real dev
 "All user specified timing constraints are met." Indicative maximum frequency: 1 / (10 - 1.271 ns) ≈ 115 MHz (rough figure, 100 MHz target).
 WNS along the flow: +1.836 (synthesis estimate) -> +1.022 (after placement) -> +1.271 (after routing).
 
-## B.2 Utilization after implementation (`reports/impl/utilization.rpt`)
+## B.2 Utilization after implementation (`reports/impl/utilization_impl.rpt`)
 | Metric | Synthesis | Implementation | Comment |
 | --- | --- | --- | --- |
-| LUT | | | |
-| FF | | | |
-| BRAM / DSP | | | |
+| LUT | 699 | 684 (3.29 %) | -15: LUT combining in physical synthesis (15 LUTs combined). |
+| FF | 155 | 163 (0.39 %) | +8: `opt_design` created 8 cells (`lopt_replica`, confirmed: 8 cells match `*lopt_replica*`), the 8 colour registers merged in synthesis. |
+| Latches | 0 | 0 | |
+| F7 / F8 muxes | 113 / 38 | 113 / 38 | |
+| Slices | not reported | 228 (2.80 %) | 139 SLICEL, 89 SLICEM. |
+| BRAM / DSP | 0 / 0 | 0 / 0 | |
+| BUFG | 1 | 1 | |
+| I/O | 24 | 24 | All pins FIXED, LVCMOS33 (see `io_impl.rpt`). |
+| Control sets | 10 | 10 | |
 
-LUT count is typically lower after implementation than after synthesis (physical optimization).
+By module (`utilization_impl_hier.rpt`):
+| Module | LUT | FF |
+| --- | --- | --- |
+| top (own logic) | 6 | 24 |
+| `u_buttons` | 64 | 92 |
+| `u_timing` | 130 | 23 |
+| `u_matrix` | 486 | 24 |
+
+The sum of LUTs (686) is slightly above the total (684) because of cross-hierarchy LUT combining.
 
 ## B.3 Analysis
 **Worst path**: from `<source>` to `<destination>`; N LUT levels; logic X ns, routing Y ns; fan-out Z.
