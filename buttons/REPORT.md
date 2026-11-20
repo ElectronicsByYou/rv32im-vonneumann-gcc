@@ -98,7 +98,13 @@ Cell delays are exact; only the wire delays are estimated. This is an indication
 ## A.7 Warnings and decisions (synthesis)
 | Source | Message | Decision | Reason |
 | --- | --- | --- | --- |
-| | | | |
+| Log | INFO [Project 1-236]: implementation-specific constraints ignored in synthesis | Accepted | The lines are the `PACKAGE_PIN` / `IOSTANDARD` assignments of `vga_buttons_test.xdc` (listed in `.Xil/vga_buttons_test_top_propImpl.xdc`). Pin placement only matters at implementation, where they are applied. |
+| Log | INFO [Designutils 20-5440] / [20-4379]: incremental synthesis not used, full resynthesis run | Accepted | No benefit from the reference checkpoint; the result is a normal full synthesis. |
+| `check_timing` | 5 input ports with no input delay (HIGH) | Accepted | `btnC/U/D/L/R` are asynchronous push buttons, resynchronized by a 2-FF chain. |
+| `check_timing` | 18 output ports with no output delay (HIGH) | Accepted | VGA and LED outputs have no external setup/hold requirement checked. May appear again in part B (TIMING-18). |
+| Utilization | 155 FF instead of ≈160 (RTL bit count) | Explained | -1: `edge_detect.level_prev` removed, because `irq_ext` is left unconnected in the top (`irq_unused`). -8: identical colour registers of `vga_matrix` merged (12 -> 4 distinct signals). +4: high-fanout registers replicated (`fr_reg[3]_rep`, `fr_reg[3]_rep__0`, `fr_reg[3]_rep__1`, `fr_reg[4]_rep`, listed with `get_cells -hier -filter {NAME =~ *_rep*}`). 160 - 1 - 8 + 4 = 155. |
+| Utilization | 699 LUT, above the "a few hundred" expected | Accepted | 3.36 % of the device. Mostly the 320:1 selection of `led_cols` and the `led_cols` construction (see A.3). |
+| `run_info.txt` | Uncommitted changes when the reports were generated | Accepted | Changes were limited to the reports and the script themselves (RTL and XDC unchanged since commit `c3134fa`). |
 
 ## A.8 Go / no-go for implementation
 - [ ] 0 errors, 0 critical warnings, all warnings justified
