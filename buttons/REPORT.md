@@ -173,11 +173,14 @@ This is the piece position (`pc`, `fr`, `rot`) -> `led_cols` -> 320:1 selection 
 
 Clock domain crossings (`cdc_impl.rpt`): empty report. This is expected (one clock) but does not prove the button inputs: `report_cdc` skips ports without input delay (INFO Timing 38-314). The button synchronization relies on the 2-FF synchronizer with `ASYNC_REG`: after placement, each `meta_reg[i]` and `sync_reg[i]` sit in the same slice (e.g. both bit 0 in `SLICE_X0Y24`), with a 0.065 ns net between them.
 
-## B.4 DRC and methodology (`reports/impl/drc.rpt`, `methodology.rpt`)
-| Report | Result | Comment |
-| --- | --- | --- |
-| DRC | | |
-| Methodology | | |
+## B.4 DRC and methodology
+| Check | Result |
+| --- | --- |
+| `drc_impl.rpt` | 0 checks found |
+| `methodology_impl.rpt` | 23 warnings, all TIMING-18 (see B.6) |
+| `route_status_impl.rpt` | 746 routable nets, 746 fully routed, 0 routing errors |
+| `check_timing_impl.rpt` | 0 unconstrained internal endpoint, 0 loop; 5 inputs and 18 outputs without I/O delay |
+| Clocking | 1 BUFG, 163 clock loads, all in clock region X0Y0 |
 
 ## B.5 Power (`reports/impl/power.rpt`)
 | Metric | Value |
