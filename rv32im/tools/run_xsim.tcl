@@ -15,8 +15,6 @@
 # The log starts with a header (tool, version, date) followed by the simulator
 # output, unchanged. The script prints the number of [ OK ] and [FAIL] lines.
 #
-# NOTE: written from the Vivado Tcl documentation, not run on a Vivado install
-# at the time of writing: check it on tb_alu first.
 # ============================================================================
 
 set ::repo_root [file normalize [file join [file dirname [info script]] ..]]
