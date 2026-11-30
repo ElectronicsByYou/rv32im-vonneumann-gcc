@@ -1,161 +1,176 @@
-# RV32IM RISC-V CPU — Von Neumann Architecture (Logisim Evolution)
+# RV32IM RISC-V Microcontroller-style SoC — Logisim Evolution → Basys 3 FPGA
 
 ![Verification](https://github.com/ElectronicsByYou/rv32im-vonneumann-gcc/actions/workflows/verification.yml/badge.svg)
 
-A multicycle RV32IM RISC-V CPU built from scratch in Logisim Evolution, using a **unified Von Neumann memory** (as opposed to an earlier Harvard-architecture attempt), designed from the ground up to run real **GCC-compiled C programs**.
+A multicycle RV32IM RISC-V CPU with CSR/interrupt support, built from scratch with a **unified Von Neumann memory**, designed to run real **GCC-compiled C programs**. Together with on-chip RAM and memory-mapped peripherals (buttons, UART, timer, VGA display) it forms a small microcontroller-style SoC.
 
-Every instruction in this CPU was implemented and validated **one at a time**, state by state, against the official RISC-V specification — not copied from a reference design. This README traces the full build log: the datapath, the control unit, every test performed, every bug found and fixed, and the current status toward full GCC compatibility.
+The design was first built and validated in **Logisim Evolution**, including a demo of a Tetris written in C and compiled with the RISC-V GCC toolchain. It is now being ported to **SystemVerilog** for a **Digilent Basys 3** board (Artix-7), and verified module by module before system integration and board bring-up.
+
+![CPU architecture](rv32im/docs/cpu_architecture.png)
 
 ---
 
-## 1. Architecture overview
+## 1. Status
 
-- **ISA**: RV32IM (base integer + multiplication extension, partial)
-- **Memory model**: Von Neumann — a single unified 64KB RAM holds both code and data
-- **Datapath**: multicycle, 5-state finite state machine (Fetch → Decode → Execute → Memory → Writeback)
+| Stage | State |
+|---|---|
+| Logisim implementation (48 instructions, interrupts) | Done, validated with a GCC-compiled Tetris demo |
+| FPGA adaptation (button synchronizer + debounce, VGA, UART, wait states for synchronous BRAM) | Mostly done |
+| External interrupt mechanism and display | Validated in simulation |
+| Module-by-module verification (testbench, xsim log, lint, synthesis notes) | In progress (table below) |
+| Top-level assembly: synthesis, implementation, timing and constraint checks | Next |
+| Board test (buttons, VGA, UART, then Tetris) | Next |
+
+### Module status
+
+Reference results are produced with **Vivado xsim**; the CI re-runs every testbench present in the repository with **Icarus Verilog** as an independent second check.
+
+| Module | Description | xsim | Lint | Synthesis |
+|---|---|---|---|---|
+| [`alu`](rv32im/docs/modules/alu.md) | 14 operations incl. MUL/MULH/MULHSU/MULHU | 22/22 checks | 2 expected warnings | pending |
+| `pc` | Program counter, trap and MRET targets | pending | – | – |
+| `regfile` | 32×32 register file | pending | – | – |
+| `sign_extender` | I/S/B/U/J immediates | pending | – | – |
+| `load_extender`, `store_merger` | Sub-word loads and read-modify-write stores | pending | – | – |
+| `ram` | Synchronous RAM (BRAM) | pending | – | – |
+| `control_unit` | FSM and control signals | pending | – | – |
+| `csr_file` | CSRs, trap and MRET logic | pending | – | – |
+| `mmio_decoder` | Memory-mapped I/O decoding | pending | – | – |
+| `synchronizer`, `debounce`, `edge_detect`, `buttons` | Button input chain | pending | – | – |
+| `uart_tx` | UART transmitter | pending | – | – |
+| `vga_timing`, `vga_matrix` | VGA output, 10×20 grid | pending | – | – |
+| `cpu_top`, `top` | CPU and Basys 3 top level | pending | – | – |
+
+Each module page in `rv32im/docs/modules/` contains the ports, behaviour, testbench checks, results and synthesis notes. Raw simulator logs are in `rv32im/docs/sim_results/`.
+
+## 2. Architecture overview
+
+- **ISA**: RV32IM + Zicsr + MRET — 48 instructions
+- **Memory model**: Von Neumann — one unified 64 KB RAM holds code and data
+- **Datapath**: multicycle, controlled by a finite state machine
+- **Interrupts**: external (button) and timer, taken at the fetch stage, with CSRs and `MRET`
 - **Address map**:
   ```
-  0x00000000 – 0x0000FFFF → unified RAM (64KB): .text, .data, stack
-  0x00010000 and above    → MMIO (buttons, LED matrix, counter)
+  0x00000000 – 0x0000FFFF → unified RAM (64 KB): .text, .data, stack
+  0x00010000              → buttons (bit 0 left, 1 right, 2 up, 3 down)
+  0x00010004 – 0x00010028 → LED matrix columns
+  0x0001002C              → free-running counter
+  0x00010030              → UART TX
   ```
-- **Control unit**: hand-built combinational logic (no microcode ROM for the main control signals), derived directly from RISC-V opcodes, `funct3`, and `funct7`
+- **Control unit**: hand-built logic derived directly from RISC-V `opcode`, `funct3` and `funct7`
 
-## 2. FSM states
+### FSM
+
+Logisim version (5 states):
 
 ```
-State 0 — Fetch     : IR ← RAM[PC], PC ← PC+4, PC_old ← PC (address of current instruction)
-State 1 — Decode     : register file read, immediate extraction
-State 2 — Execute     : ALU computation
-State 3 — Memory      : RAM access (Load/Store only)
-State 4 — Writeback    : register file write
+State 0 — Fetch     : IR ← RAM[PC], PC ← PC+4, PC_old ← PC
+State 1 — Decode    : register file read, immediate extraction
+State 2 — Execute   : ALU computation
+State 3 — Memory    : RAM access (load/store only)
+State 4 — Writeback : register file write
 ```
-Cycle length varies by instruction family:
-- **Branch**: 3 states (0→1→2→0), no Memory or Writeback
-- **Store**: 4 states (0→1→2→3→0), no Writeback
-- **Everything else**: 5 states (0→1→2→3→4→0), with state 3 traversed empty when unused
+
+FPGA version: the same sequence with extra **wait states** (`FETCH_WAIT`, `MEM_WAIT`) because the BRAM output is synchronous, plus a `HALT` state. Stores are read-modify-write. `MEM_WAIT` also stalls while the UART is busy.
 
 ## 3. Datapath components
 
 | Block | Role |
 |---|---|
-| **PC / PC_old** | Program counter and captured address of the current instruction (needed for Branch/JAL/AUIPC PC-relative calculations) |
-| **IR** | Instruction register, loaded at Fetch |
-| **Register File** | 32×32-bit registers, x0 hardwired to zero, combinational read / synchronous write |
-| **Sign Extender** | Produces `ImmExt` for all 5 immediate formats (I, S, B, U, J), each verified bit-for-bit against the spec |
-| **ALU** | 11 operations (ADD, SUB, AND, OR, XOR, SLL, SRL, SRA, SLT, SLTU, MUL), fully combinational |
-| **MAR / MDR** | Memory address/data registers, fed directly from the ALU's raw combinational output (not the registered `ALUout`) to avoid a one-cycle timing bug (see §6) |
-| **LoadExtender** | Sub-circuit: extracts and sign/zero-extends a byte or halfword from a 32-bit RAM word, based on `funct3` and the byte offset |
-| **StoreMerger** | Sub-circuit: performs a read-modify-write to insert a byte or halfword into a 32-bit RAM word without disturbing the untouched bytes |
-| **Control Unit** | Produces all 15 control signals from `opcode`, `funct3`, `funct7`, `Etat` (state), `Zero`, and `ALUResult` |
+| **PC / PC_old** | Program counter and address of the current instruction (needed for branches, JAL, AUIPC) |
+| **IR** | Instruction register, loaded at fetch |
+| **Register file** | 32×32-bit registers, x0 hardwired to zero |
+| **Sign extender** | Immediates for the 5 formats (I, S, B, U, J) |
+| **ALU** | ADD, SUB, AND, OR, XOR, SLL, SRL, SRA, SLT, SLTU, MUL, MULH, MULHSU, MULHU — combinational |
+| **MAR / MDR** | Memory address and data registers |
+| **Load extender** | Extracts and sign/zero-extends a byte or halfword from a RAM word |
+| **Store merger** | Inserts a byte or halfword into a RAM word without disturbing the other bytes |
+| **CSR file** | `mstatus`, `mie`, `mtvec`, `mepc`, `mcause`, … and trap / `MRET` handling |
+| **Control unit** | Produces the control signals from `opcode`, `funct3`, `funct7`, state and flags |
+| **Peripherals** | Button chain (synchronizer, debounce, edge detect), UART TX, timer, VGA timing and matrix |
 
-## 4. Instruction set — coverage status
+## 4. Instruction set coverage
 
-### RV32I base — fully implemented and tested
-
-| Category | Instructions | Status |
+| Group | Instructions | Status |
 |---|---|---|
-| R-type arithmetic | ADD, SUB, AND, OR, XOR, SLL, SRL, SRA, SLT, SLTU | ✅ Tested |
-| I-type arithmetic | ADDI, ANDI, ORI, XORI, SLLI, SRLI, SRAI, SLTI, SLTIU | ✅ Tested |
-| Load | LB, LH, LW, LBU, LHU | ✅ Tested (all 4 byte positions + both halfword positions) |
-| Store | SB, SH, SW | ✅ Tested (all 4 byte positions + both halfword positions) |
-| Branch | BEQ, BNE, BLT, BGE, BLTU, BGEU | ✅ Tested |
-| Jump | JAL, JALR | ✅ Tested (arbitrary `rd`, nonzero JALR offset) |
-| Upper immediate | LUI, AUIPC | ✅ Tested |
+| RV32I arithmetic, logic, shifts, comparisons | ADD, SUB, AND, OR, XOR, SLL, SRL, SRA, SLT, SLTU and immediate forms | Implemented |
+| Loads / stores | LB, LH, LW, LBU, LHU, SB, SH, SW | Implemented |
+| Branches / jumps | BEQ, BNE, BLT, BGE, BLTU, BGEU, JAL, JALR | Implemented |
+| Upper immediate | LUI, AUIPC | Implemented |
+| M extension | MUL, MULH, MULHSU, MULHU | Implemented |
+| Zicsr / privileged | CSRRW, CSRRS, CSRRC, CSRRWI, CSRRSI, CSRRCI, MRET | Implemented |
+| Not implemented | DIV, DIVU, REM, REMU, ECALL, EBREAK, FENCE | – |
 
-### RV32M extension — partial
+## 5. Verification
 
-| Instruction | Status |
-|---|---|
-| MUL | ✅ Implemented, formal test pending |
-| MULH, MULHSU, MULHU | ❌ Not implemented |
-| DIV, DIVU, REM, REMU | ❌ Not implemented (see §7 for the GCC workaround) |
+Two independent checks are used.
 
-### Zicsr / privileged (interrupts) — deliberately deferred
+| | Vivado xsim (local) | Icarus Verilog (CI) |
+|---|---|---|
+| Role | Reference results, logs archived in `rv32im/docs/sim_results/` | Automatic second check on every push and pull request |
+| Trigger | Manual: `run_tb <testbench>` in the Vivado Tcl console | GitHub Actions workflow `verification` |
 
-| Instruction | Status |
-|---|---|
-| CSRRW, CSRRS, CSRRC, CSRRWI, CSRRSI, CSRRCI | ❌ Not implemented |
-| MRET | ❌ Not implemented |
-| ECALL, EBREAK, FENCE | ❌ Not implemented |
+Every testbench is self-checking and prints one `[ OK ]` or `[FAIL]` line per named check.
 
-**37 out of 47 possible RV32IM instructions are implemented and individually validated.**
-
-## 5. Testing methodology
-
-Every instruction (or logical group of instructions) has a dedicated markdown document in `/docs`, following a consistent format:
-1. Official RISC-V semantics
-2. Binary field decomposition
-3. Assembled test program (built with a custom two-pass C assembler, see §8)
-4. Control signal equations specific to that instruction
-5. Full state-by-state trace (every clock tick, every register write)
-6. Pass/fail result
-
-For instructions with several sub-variants sharing a mechanism (e.g. the 6 branches, or the 10 R-type ALU ops), a **bitmask diagnostic technique** was used: each variant increments a result register by a distinct power of two, so a single final value reveals — bit by bit — exactly which variants pass or fail, without needing to re-run isolated tests one by one.
-
-Beyond formal instruction tests, two small real programs were used as integration tests: an **iterative Fibonacci sequence** and **powers of two**, both pushed deliberately past 32-bit signed overflow to also exercise a separate 32-bit decimal display circuit (successive division by 10 via chained `Divider` components).
-
-## 6. Bugs found and fixed during testing
-
-This project deliberately tests every instruction against the spec rather than trusting the design — several real bugs were caught this way:
-
-1. **MAR/ALUout timing race**: `MAR` was initially fed from `ALUout.Q` (the registered output) instead of the ALU's raw combinational output. Since `MARWrite` and `ALUoutWrite` are both active at the same state, `MAR` was capturing a one-cycle-stale value. Fixed by feeding both registers from the same combinational source.
-
-2. **SLT/SLTU sign-extension bug**: the 1-bit comparator result was sign-extended instead of zero-extended, so a true comparison produced `0xFFFFFFFF` (-1) instead of `1`, violating the spec's explicit wording ("writing 1 to rd"). Fixed by switching the extension type to zero-extend.
-
-3. **StoreMerger byte-fusion bug**: each of the 4 per-position merge muxes was wired to a *different* byte of the source register (`SB[15:8]`, `SB[23:16]`, etc.) instead of always using `SB[7:0]` — violating the spec, which states that SB/SH always write the *low-order* byte/halfword of the source register regardless of destination position.
-
-4. **PCSrc missing state-gating**: `PCSrc`'s branch/jump terms were not gated by `isState2`/`isState4` the way `PCWrite` was. This let stale `IR` data (from the *previous* instruction, still present at the very start of the next Fetch) spuriously redirect the PC, causing certain instructions right after a branch to double-execute. Fixed by gating `PCSrc` with the same per-state conditions as `PCWrite`.
-
-5. **ALUResult timing race**: same root cause as bug #1 — `ALUResult` (used by `branch_taken` for BLT/BGE/BLTU/BGEU) was read from `ALUout.Q[0]` instead of the ALU's raw output, causing branches that combine "ALUResult as source" with "inverted result" (BGE, BGEU) to use a stale comparison from the previous instruction.
-
-Each of these is a reminder that **a wrong result is not always where you'd expect it** — isolating with independent diagnostics (raw hex word reads, bitmask counters) was consistently more reliable than guessing from symptoms alone.
-
-## 7. Path to GCC compatibility
-
-A real `riscv64-unknown-elf-gcc` toolchain (multilib `rv32im/ilp32`) was installed and verified to target this exact ISA/ABI combination.
-
-**Confirmed to work without any extra hardware**:
-- Integer arithmetic, including `/` and `%`, when compiled with **`-mno-div`** (forces GCC to emit a software division routine instead of the unimplemented `DIV`/`DIVU` instructions)
-- `float`/`double` addition, subtraction, and multiplication, via GCC's software floating-point routines in `libgcc` (confirmed by disassembly: these routines only use RV32IM instructions already implemented)
-
-**Known remaining risk**:
-- `libgcc`'s **floating-point division** routine (`__divsf3`) and its **64-bit integer division** routines internally use the hardware `divu` instruction — confirmed present by disassembling the prebuilt `libgcc.a`. Since this library is precompiled assuming `-mdiv` is available (the default for the `rv32im` multilib), `-mno-div` on your own code does **not** protect against this. Avoid floating-point division and 64-bit (`long long`) division/modulo until a hardware divider is implemented.
-
-**Confirmed blocking issue, not yet fixed**:
-- The provided `crt0.s` startup code contains `csrci mstatus, 8` as its very first instruction. Since no CSR opcode is recognized by the control unit, this would hang the CPU indefinitely before even reaching `main()`. **This line must be removed** from `crt0.s` before any GCC-compiled program can run (safe to remove: with no CSR file, no interrupt can fire anyway).
-
-**Not yet built**: `bin2logisim.py` (binary → `v2.0 raw` hex converter) and a full end-to-end compile-and-run test have not been executed yet.
-
-## 8. Custom assembler
-
-A separate two-pass C assembler (`lexer.c` / `symbols.c` / `encoder.c` / `output.c`) was used throughout testing to hand-assemble `.s` files into Logisim's `v2.0 raw` hex format, independently of GCC. It supports:
-- All implemented RV32IM instructions
-- ABI register names (`a0`, `t0`, `ra`, etc.)
-- Labels and relative branch/jump resolution
-- The `imm(rs)` addressing syntax for Load/Store/JALR
-
-This tool is intentionally kept separate from the GCC pipeline — it exists for quick, direct hand-written test programs, while GCC's own assembler/linker handle real C compilation.
-
-## 9. Repository structure
-
-```
-/docs/              — one markdown file per instruction (or instruction group), English + French versions
-/asm/               — custom two-pass RISC-V assembler (C source)
-/tests/             — .s source files and assembled .txt (v2.0 raw) test programs
-/logisim/           — the .circ Logisim Evolution project file(s)
+```tcl
+# Vivado Tcl console, once per session
+source <repo>/rv32im/tools/run_xsim.tcl
+run_tb tb_alu        ;# writes rv32im/docs/sim_results/tb_alu.log
 ```
 
-## 10. Roadmap
+```bash
+# Icarus Verilog (also run by the CI)
+bash rv32im/tools/run_tests.sh            # every testbench present in rv32im/tb/
+bash rv32im/tools/run_tests.sh tb_alu     # only the matching ones
+```
 
-- [ ] Formal MUL test (currently implemented but not yet individually validated)
-- [ ] MULH / MULHSU / MULHU (trivial addition — same `Multiplier` component, route the high 32 bits instead of the low 32)
-- [ ] Hardware multicycle divider for DIV/DIVU/REM/REMU (non-trivial — requires FSM stalling logic)
-- [ ] Remove the CSR line from `crt0.s`, write `bin2logisim.py`, run a full GCC → Logisim pipeline test
-- [ ] CSR file + Zicsr instructions + MRET (interrupt support)
-- [ ] Button/timer interrupt sources (`irq_ext`, `irq_timer`) wired into the CSR file
-- [ ] Optional TTY output MMIO peripheral for character/string display
-- [ ] Optional: recompile `libgcc` with `-mno-div` to fully eliminate the hardware-division dependency risk
+The Logisim implementation was validated instruction by instruction, with a dedicated document per instruction group (official semantics, field decomposition, assembled test program, control signals, state-by-state trace, result), a bitmask technique for variants sharing a mechanism, and two integration programs (iterative Fibonacci, powers of two).
+
+## 6. Path to GCC compatibility
+
+A `riscv64-unknown-elf-gcc` toolchain (multilib `rv32im/ilp32`) targets this ISA/ABI.
+
+**Works without extra hardware**
+- Integer arithmetic, including `/` and `%`, when compiled with `-mno-div` (software division instead of the unimplemented `DIV`/`DIVU`).
+- `float`/`double` addition, subtraction and multiplication through the software routines of `libgcc`.
+
+**Known limitation**
+- `libgcc`'s floating-point division and 64-bit integer division use the hardware `divu` instruction internally, and the prebuilt library assumes it exists, so `-mno-div` on your own code does not protect against it. Avoid floating-point division and `long long` division/modulo until a hardware divider exists, or rebuild `libgcc` with `-mno-div`.
+
+## 7. Custom assembler (Logisim tests)
+
+A two-pass C assembler (`lexer.c` / `symbols.c` / `encoder.c` / `output.c`) was used to hand-assemble `.s` test programs into Logisim's `v2.0 raw` format, independently of GCC. It supports the implemented instructions, ABI register names, labels with relative branch/jump resolution, and the `imm(rs)` syntax.
+
+## 8. Repository structure
+
+```
+rv32im/            — SystemVerilog / Vivado project (Basys 3 port)
+  rtl/             —   SystemVerilog modules, one per file
+  tb/              —   self-checking testbenches (tb_<module>.sv)
+  progs/           —   program images (.hex) used by the system testbenches
+  xdc/             —   Basys 3 constraints
+  tools/           —   run_xsim.tcl (xsim runner), run_tests.sh (Icarus / CI)
+  docs/            —   cpu_architecture.png, modules/ (one page per module), sim_results/ (xsim logs)
+logisim/           — Logisim Evolution project files (reference implementation)
+riscv-assembler/   — custom two-pass RISC-V assembler (C source)
+gcc_pipeline/      — GCC toolchain flow: C source to program image
+Tetris/            — Tetris program
+Programs/          — test programs
+buttons/, GridTest/, VGATest/ — earlier hardware experiments (button input, LED grid, VGA output)
+Demo video/        — Logisim demo
+.github/           — CI workflow
+```
+
+## 9. Roadmap
+
+- [x] RV32IM + Zicsr + MRET in Logisim, Tetris demo with GCC
+- [x] SystemVerilog port of the CPU and peripherals
+- [x] CI with Icarus Verilog
+- [ ] xsim results, lint and synthesis notes for every module
+- [ ] Top-level synthesis and implementation: resource usage, timing at 100 MHz (the three combinational multipliers of the ALU are the point to watch), constraint checks
+- [ ] Board bring-up: buttons, VGA, UART, then Tetris
+- [ ] Optional: hardware divider for DIV/DIVU/REM/REMU
 
 ---
 
-*Built and debugged interactively, instruction by instruction, with strict adherence to the official RISC-V ISA specification at every step.*
+*Built and debugged step by step against the official RISC-V ISA specification.*

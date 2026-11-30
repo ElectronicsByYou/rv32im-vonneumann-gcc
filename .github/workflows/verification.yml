@@ -1,0 +1,30 @@
+name: verification
+
+# Runs every testbench with Icarus Verilog on each push and pull request.
+# Reference results of the project are the Vivado xsim ones (docs/modules/*.md);
+# this workflow guards against regressions between two xsim sessions.
+on:
+  push:
+  pull_request:
+
+jobs:
+  simulate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+          iverilog -V | head -1
+
+      - name: Run all testbenches
+        run: bash rv32im/tools/run_tests.sh
+
+      - name: Upload simulation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulation-logs
+          path: rv32im/build/sim/*.log
