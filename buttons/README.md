@@ -2,7 +2,7 @@
 
 This folder contains everything needed to read the 4 Basys 3 game buttons and to display the 10 x 20 Tetris
 grid on a VGA screen, **without the CPU**. Each module has its own testbench; one last testbench checks all the
-modules working together.
+modules working together. A demo of the design running on a Basys 3 board is available on YouTube: [board demo video](https://youtu.be/9VmqxnZ4VIM).
 
 ```
  btnL/R/U/D ─► [ buttons ] ─► button_value ─► piece logic ─► led_cols ─► [ vga_matrix ] ─► R, G, B
@@ -283,6 +283,8 @@ Button changes happen at arbitrary times relative to the clock.
 
 
 ### Board test (Basys 3)
+
+**Demo video:** [Buttons and VGA grid running on a Basys 3](https://youtu.be/9VmqxnZ4VIM)
 
 1. Vivado: new RTL project, part **xc7a35tcpg236-1**.
 2. Add Sources: the files of `rtl/`; Add Constraints: `xdc/vga_buttons_test.xdc`.
