@@ -1,0 +1,29 @@
+# Vivado xsim 2025.2, 2026-11-29 22:17
+# testbench: tb_alu   plusargs:    generics: 
+Time resolution is 1 ps
+=== tb_alu: starting (WIDTH=32) ===
+  [ OK ]          ADD a=5 b=3 -> 8
+  [ OK ]     ADD_wrap a=ffffffff b=1 -> 0
+  [ OK ]          SUB a=a b=3 -> 7
+  [ OK ]      SUB_neg a=3 b=a -> fffffff9
+  [ OK ]     SUB_zero a=2a b=2a -> 0
+  [ OK ]          AND a=cccccccc b=aaaaaaaa -> 88888888
+  [ OK ]           OR a=cccccccc b=aaaaaaaa -> eeeeeeee
+  [ OK ]          XOR a=cccccccc b=aaaaaaaa -> 66666666
+  [ OK ]          SLL a=1 b=4 -> 10
+  [ OK ]    SLL_mask5 a=1 b=ffffffe4 -> 10
+  [ OK ]          SRL a=80000000 b=4 -> 8000000
+  [ OK ]          SRA a=80000000 b=4 -> f8000000
+  [ OK ]      SRA_pos a=7fffffff b=4 -> 7ffffff
+  [ OK ]    SLT(-1<1) a=ffffffff b=1 -> 1
+  [ OK ]  SLTU(big<1) a=ffffffff b=1 -> 0
+  [ OK ]    SLT(5<-5) a=5 b=fffffffb -> 0
+  [ OK ]          MUL a=6 b=7 -> 2a
+  [ OK ]  MULH(-1*-1) a=ffffffff b=ffffffff -> 0
+  [ OK ]     MULH_neg a=fffffffe b=40000000 -> ffffffff
+  [ OK ]        MULHU a=ffffffff b=ffffffff -> fffffffe
+  [ OK ]       MULHSU a=ffffffff b=ffffffff -> ffffffff
+  [ OK ] zero_flag (SUB equal -> 1)
+=== tb_alu: 22 tests, 0 error(s) (WIDTH=32) ===
+>>> ALU: ALL TESTS PASS <<<
+$finish called at time : 22 ns : File "C:/Users/Aurele/rv32im-vonneumann-gcc/rv32im/tb/tb_alu.sv" Line 142
