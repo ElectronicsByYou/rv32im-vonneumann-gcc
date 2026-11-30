@@ -50,7 +50,7 @@ The FPGA version adds wait states for the synchronous BRAM, see [`rv32im/`](rv32
 
 ## 3. Datapath components
 
-| Block | Role |
+| Address | Function |
 |---|---|
 | **PC / PC_old** | Program counter and captured address of the current instruction (needed for Branch/JAL/AUIPC PC-relative calculations) |
 | **IR** | Instruction register, loaded at Fetch |
@@ -114,7 +114,7 @@ Details, module status table and instructions to run the simulations are in [`rv
 
 The button input chain and the VGA display were first built and validated on the board as a separate topic, in [`buttons/`](buttons/): synthesis and implementation reports, and a test on the Basys 3. A demo video of that test is available on [YouTube](https://youtu.be/9VmqxnZ4VIM).
 
-## 9. Repository structure
+## 5. Repository structure
 
 ```
 rv32im/            — SystemVerilog / Vivado project (Basys 3 port), with its own README
